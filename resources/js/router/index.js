@@ -2,11 +2,14 @@ import { createRouter, createWebHistory } from 'vue-router';
 import Home from '../components/Home.vue';
 import Register from '../components/Auth/Register.vue';
 import Login from '../components/Auth/Login.vue';
+import Teachers from '../components/Teachers/Index.vue';
 
 const routes = [
     { path: '/home', component: Home, name: 'home', meta: { requiresAuth: true } },
     { path: '/register', component: Register, name: 'register', meta: { onlyGuests: true } },
     { path: '/login', component: Login, name: 'login', meta: { onlyGuests: true } },
+    { path: '/teachers', component: Teachers, name: 'teachers', meta: { requiresAuth: true } },
+
 ];
 
 const router = createRouter({

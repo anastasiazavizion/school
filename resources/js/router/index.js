@@ -17,22 +17,20 @@ const router = createRouter({
     routes,
 });
 
-router.beforeEach((to, from, next) => {
-    // Check if user is logged in (example using localStorage)
+router.beforeEach((to) => {
     const isAuthenticated = localStorage.getItem('isLoggedIn') === 'true';
 
-    console.log(isAuthenticated)
-
     if (to.meta.requiresAuth && !isAuthenticated) {
-        // If page requires auth and user isn't logged in, send to login
-        next({ name: 'login' });
-    } else if (to.meta.onlyGuests && isAuthenticated) {
-        // If user is logged in and tries to go to login/register, send home
-        next({ name: 'home' });
-    } else {
-        next();
+        return { name: 'login' };
     }
-});
 
+    if (to.meta.onlyGuests && isAuthenticated) {
+        return { name: 'home' };
+    }
+
+    // Allow navigation
+    return true;
+    // or simply: return;
+});
 
 export default router;

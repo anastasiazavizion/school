@@ -14,7 +14,15 @@ class TeacherController extends Controller
      */
     public function index()
     {
-        $teachers = Teacher::with('languages')->latest()->get();
+
+        $query = Teacher::query();
+
+        if (request()->filled('name')) {
+            $query->where('name', 'like', '%' . request('name') . '%');
+        }
+
+
+        $teachers = $query->with('languages')->latest()->paginate(2, ['*'], 'page', request('page', 1));
 
         return TeacherResource::collection($teachers);
     }
@@ -25,7 +33,6 @@ class TeacherController extends Controller
     public function store(TeacherRequest $request)
     {
 
-    dd($request->all());
         $validated = $request->validated();
 
         $teacher = Teacher::create($validated);

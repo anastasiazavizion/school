@@ -14,7 +14,21 @@
             Loading...        
         </div>
 
+        
+
         <div v-else class="bg-white rounded-xl shadow border border-gray-100 overflow-hidden">
+          
+
+            <div v-if="teachers && teachers.length > 0">
+
+            Filters
+
+
+            <input type="text" @change="fetchTeachers" v-model="filterName" placeholder="Filter by name" class="border rounded px-2 py-1 mb-4 w-full" />
+
+            </div>
+          
+          
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-gray-50 border-b border-gray-100 text-xs text-gray-500 uppercase">
@@ -51,7 +65,7 @@
                                 class="px-2 py-1 rounded-full text-xs font-semibold"
                                 :class="teacher.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'"
                             >
-                                {{ teacher.is_active ? 'Активний' : 'Неактивний' }}
+                                {{ teacher.is_active ? 'Active' : 'Inactive' }}
                             </span>
                         </td>
                         <td class="p-4 text-right space-x-2">
@@ -69,24 +83,67 @@
                             </button>
                         </td>
                     </tr>
-                    <tr v-if="teacher &&!teachers.length">
+                    <tr v-if="teachers &&!teachers.length">
                         <td colspan="6" class="p-6 text-center text-gray-400">
-                            Вчителів у базі даних не знайдено.
+                            No teachers found.
                         </td>
                     </tr>
                 </tbody>
             </table>
+
         </div>
+
+
+        <!-- Pagination Footer -->
+      <div class="px-6 pl-0 py-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+        
+        <!-- Pagination Controls -->
+        <div class="flex items-center gap-1">
+          <!-- Previous Button -->
+          <button 
+            @click="links.currentPage--; fetchTeachers()" 
+            :disabled="links.currentPage === 1"
+            class="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            Previous
+          </button>
+
+          <!-- Page Numbers -->
+          <button 
+            v-for="page in links.last" 
+            :key="page"
+            @click="links.currentPage = page; fetchTeachers()"
+            class="w-8 h-8 text-xs font-medium rounded-md transition-colors"
+            :class="links.currentPage === page 
+              ? 'bg-indigo-600 text-white shadow-sm' 
+              : 'text-slate-600 border border-slate-200 hover:bg-slate-50'"
+          >
+            {{ page }}
+          </button>
+
+          <!-- Next Button -->
+          <button 
+            @click="links.currentPage++; fetchTeachers()"
+            :disabled="links.currentPage === links.last || links.last === 0"
+            class="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            Next
+          </button>
+        </div>
+
+      </div>
+
+
 
     <div v-if="isModalOpen" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
             <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl">
                 <h2 class="text-xl font-bold mb-4 text-gray-800">
-                    {{ isEditing ? 'Редагувати вчителя' : 'Новий вчитель' }}
+                    {{ isEditing ? 'Edit Teacher' : 'New Teacher' }}
                 </h2>
 
                 <form @submit.prevent="submitForm" class="space-y-4">
                     <div>
-                        <label class="block text-xs font-medium text-gray-700 mb-1">ПІБ *</label>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Name *</label>
                         <input 
                             v-model="form.name" 
                             type="text" 
@@ -108,7 +165,7 @@
                             <span v-if="errors.email" class="text-red-500 text-xs">{{ errors.email[0] }}</span>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-gray-700 mb-1">Телефон</label>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Phone</label>
                             <input 
                                 v-model="form.phone" 
                                 type="text" 
@@ -119,12 +176,14 @@
 
                     <div class="grid grid-cols-2 gap-3 items-center">
                         <div>
-                            <label class="block text-xs font-medium text-gray-700 mb-1">Вік</label>
-                            <input 
-                                v-model="form.age" 
-                                type="number" 
-                                class="w-full border-gray-300 rounded-lg text-sm focus:ring-indigo-500 focus:border-indigo-500" 
-                            />
+                            <label class="block text-xs font-medium text-gray-700 mb-1">Age</label>
+                         <input 
+    type="number" 
+    v-model.number="form.age" 
+    @change="clampAge"
+                                    class="w-full border-gray-300 rounded-lg text-sm focus:ring-indigo-500 focus:border-indigo-500" 
+
+  />                           
                         </div>
                         <div class="flex items-center pt-5">
                             <label class="flex items-center space-x-2 cursor-pointer">
@@ -133,13 +192,13 @@
                                     type="checkbox" 
                                     class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" 
                                 />
-                                <span class="text-sm font-medium text-gray-700">Активний</span>
+                                <span class="text-sm font-medium text-gray-700">Active</span>
                             </label>
                         </div>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-medium text-gray-700 mb-2">Мови викладання</label>
+                        <label class="block text-xs font-medium text-gray-700 mb-2">Languages</label>
                         <div class="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto border p-2 rounded-lg">
                             <label 
                                 v-for="lang in availableLanguages" 
@@ -179,7 +238,7 @@ Cancel                        </button>
 </template>
 
 <script setup>
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, reactive, computed} from 'vue'
 import axios from 'axios'
 
 const teachers = ref([])
@@ -192,23 +251,53 @@ const isEditing = ref(false)
 const currentTeacherId = ref(null)
 const errors = ref({})
 
+const filterName = ref('')
+
 const form = reactive({
     name: '',
     email: '',
     phone: '',
-    age: '',
+    age: 18,
     is_active: true,
     language_ids: []
 })
+
+const clampAge = () => {
+  if (form.age < 18) form.age = 18
+  if (form.age > 80) form.age = 80
+}
+
+
+const links = reactive({
+    first: null,
+    last: 0,
+    prev: null,
+    next: null,
+    perPage:0,
+    total:0,
+    currentPage:0
+})
+
 
 
 const fetchTeachers = async () => {
     try {
         isLoading.value = true
-        const response = await axios.get('/api/teachers')
-        teachers.value = response.data
+        const response = await axios.get('/api/teachers', {
+            params: {
+                name: filterName.value,
+                page: links.currentPage || 1
+            }
+        })
+        teachers.value = response.data.data;
+
+        links.total = response.data.meta.total;
+        links.perPage = response.data.meta.per_page;
+        links.last = response.data.meta.last_page;
+        links.first = response.data.links.first;
+        links.currentPage = response.data.meta.current_page;
     } catch (error) {
-        console.error('Помилка завантаження вчителів:', error)
+        console.error('Error fetching teachers:', error)
     } finally {
         isLoading.value = false
     }
@@ -219,7 +308,7 @@ const fetchLanguages = async () => {
         const response = await axios.get('/api/languages')
         availableLanguages.value = response.data
     } catch (error) {
-        console.error('Помилка завантаження мов:', error)
+        console.error('Error fetching languages:', error)
     }
 }
 
@@ -233,7 +322,7 @@ const resetForm = () => {
     form.name = ''
     form.email = ''
     form.phone = ''
-    form.age = ''
+    form.age = 18;
     form.is_active = true
     form.language_ids = []
     errors.value = {}
@@ -290,6 +379,7 @@ const submitForm = async () => {
 }
 
 const deleteTeacher = async (id) => {
+    console.log('Deleting teacher with ID:', id);
     if (!confirm('Are you sure you want to delete this teacher?')) return
 
     try {
@@ -300,4 +390,5 @@ const deleteTeacher = async (id) => {
         alert('Failed to delete teacher.')
     }
 }
+
 </script>

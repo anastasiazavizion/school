@@ -16,6 +16,7 @@ class TeacherResource extends JsonResource
     {
 
         return [
+            'id'=> $this->id,
             'name' => $this->name,
             'age' => $this->age,
             'phone' => $this->phone,

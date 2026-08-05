@@ -15,6 +15,7 @@ class StudentResource extends JsonResource
             'email' => $this->email,
             'phone' => $this->phone,
             'age' => $this->age,
+            'lessons_balance' => $this->lessons_balance,
             'is_active' => $this->is_active,
         ];
     }

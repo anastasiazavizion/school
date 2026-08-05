@@ -14,7 +14,7 @@ Route::get('/user', function (Request $request) {
 Route::apiResource('teachers', TeacherController::class);
 Route::apiResource('students', StudentController::class);
 Route::get('languages', [LanguageController::class, 'index']);
-
+Route::post('students/{student}/deposit', [StudentController::class, 'deposit']);
 
 Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);

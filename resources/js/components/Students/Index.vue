@@ -36,6 +36,7 @@
                         <th class="p-4">Email</th>
                         <th class="p-4">Phone</th>
                         <th class="p-4">Age</th>
+                        <th class="p-4">Lessons Balance</th>
                         <th class="p-4">Status</th>
                         <th class="p-4 text-right">Actions</th>
                     </tr>
@@ -46,6 +47,7 @@
                         <td class="p-4 text-gray-600">{{ student.email }}</td>
                         <td class="p-4 text-gray-600">{{ student.phone || '—' }}</td>
                         <td class="p-4 text-gray-600">{{ student.age ?? '—' }}</td>
+                        <td class="p-4 text-gray-600">{{ student.lessons_balance ?? 0 }}</td>
                         <td class="p-4">
                             <span
                                 class="px-2 py-1 rounded-full text-xs font-semibold"
@@ -66,6 +68,11 @@
                                 class="text-red-600 hover:text-red-900 font-medium text-xs"
                             >
                                 Delete
+                            </button>
+
+                            <button 
+                            @click="openDepositModal(student)"
+                          class="text-indigo-600 hover:text-indigo-900 font-medium text-xs">Deposit Lessons
                             </button>
                         </td>
                     </tr>
@@ -117,6 +124,48 @@
           </button>
         </div>
 
+      </div>
+
+
+
+      <div v-if="isDepositModalOpen" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl">
+
+                     <h2 class="text-xl font-bold mb-4 text-gray-800">
+                        Add Lessons to Student
+                </h2>
+
+                <form @submit.prevent="submitDepositForm" class="space-y-4">
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Amount *</label>
+                        <input 
+                            v-model="depositForm.lessons_balance" 
+                            type="number" 
+                            required
+                            class="w-full border-gray-300 rounded-lg text-sm focus:ring-indigo-500 focus:border-indigo-500" 
+                        />
+                        <span v-if="errors.lessons_balance" class="text-red-500 text-xs">{{ errors.lessons_balance[0] }}</span>
+                    </div>
+
+
+                    <div class="flex justify-end space-x-2 pt-4 border-t">
+                        <button 
+                            type="button" 
+                            @click="closeDepositModal" 
+                            class="px-4 py-2 border rounded-lg text-sm text-gray-600 hover:bg-gray-50"
+                        >
+Cancel                        </button>
+                        <button 
+                            type="submit" 
+                            :disabled="isSubmittingDeposit"
+                            class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50"
+                        >
+                            {{ isSubmittingDeposit ? 'Saving...' : 'Save' }}
+                        </button>
+                    </div>
+                    </form>
+                </div>
       </div>
 
 
@@ -202,6 +251,8 @@ Cancel                        </button>
             </div>
         </div>
     </div>
+
+    {{ isDepositModalOpen }}
 </template>
 
 <script setup>
@@ -211,8 +262,10 @@ import axios from 'axios'
 const students = ref([])
 const isLoading = ref(true)
 const isSubmitting = ref(false)
+const isSubmittingDeposit = ref(false)
 
 const isModalOpen = ref(false)
+const isDepositModalOpen = ref(false)
 const isEditing = ref(false)
 const currentStudentId = ref(null)
 const errors = ref({})
@@ -226,6 +279,11 @@ const form = reactive({
     age: 18,
     is_active: true,
 })
+
+const depositForm = reactive({
+    lessons_balance: 0,
+})
+
 
 const clampAge = () => {
   if (form.age < 18) form.age = 18
@@ -272,6 +330,46 @@ onMounted(() => {
     fetchStudents()
 })
 
+const resetDepositForm = () => {
+    depositForm.lessons_balance = 0
+    errors.value = {}
+}
+
+const openDepositModal = (student) => {
+    resetDepositForm()
+    currentStudentId.value = student.id
+    isDepositModalOpen.value = true
+}
+
+const closeDepositModal = () => {
+    isDepositModalOpen.value = false
+    resetDepositForm()
+}
+
+const submitDepositForm = async () => {
+    isSubmittingDeposit.value = true
+    errors.value = {}
+
+    try {
+        const response = await axios.post(`/api/students/${currentStudentId.value}/deposit`, depositForm)
+        const index = students.value.findIndex(s => s.id === currentStudentId.value)
+        if (index !== -1) {
+            students.value[index] = response.data.data;
+        }
+        closeDepositModal()
+    } catch (error) {
+        if (error.response && error.response.status === 422) {
+            errors.value = error.response.data.errors
+        } else {
+            alert('Something went wrong. Please try again later.')
+        }
+    } finally {
+        isSubmittingDeposit.value = false
+    }
+}
+
+
+
 
 const resetForm = () => {
     form.name = ''
@@ -298,6 +396,7 @@ const openModal = (student = null) => {
     }
     isModalOpen.value = true
 }
+
 
 const closeModal = () => {
     isModalOpen.value = false

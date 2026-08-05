@@ -73,4 +73,20 @@ class StudentController extends Controller
             'message' => 'Student deleted successfully',
         ], 200);
     }
+
+
+    public function deposit(Request $request, Student $student){
+
+        $validated = $request->validate([
+            'lessons_balance' => 'required|integer|min:1',
+        ]);
+
+        $student->lessons_balance += $validated['lessons_balance'];
+        $student->save();
+
+        return response()->json([
+            'message' => 'Lessons balance updated successfully',
+            'data' => new StudentResource($student),
+        ]);
+    }
 }

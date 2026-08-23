@@ -23,6 +23,7 @@ class StudentController extends Controller
 
     public function store(Request $request)
     {
+        //TODO : add request class and try/catch block
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:students,email',

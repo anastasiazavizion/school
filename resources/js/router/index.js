@@ -11,6 +11,7 @@ const routes = [
     { path: '/login', component: Login, name: 'login', meta: { onlyGuests: true } },
     { path: '/teachers', component: Teachers, name: 'teachers', meta: { requiresAuth: true } },
     { path: '/students', component: Students, name: 'students', meta: { requiresAuth: true } },
+    {path: '/buy', component: () => import('../components/Buy.vue'), name: 'buy', meta: { requiresAuth: false } },
 
 
 ];

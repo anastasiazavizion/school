@@ -6,6 +6,9 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\LanguageController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\StripeWebhookController;
+use App\Http\Controllers\PackageController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -20,3 +23,19 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
 });
+
+Route::middleware('auth:sanctum')->group(function(){
+
+Route::post('/payment/create-intent', [
+    PaymentController::class,
+    'createIntent'
+]);
+
+Route::get('/packages', [PackageController::class, 'index']);
+});
+
+
+Route::post('/stripe/webhook', [
+    StripeWebhookController::class,
+    'handle'
+]);
